@@ -31,23 +31,11 @@ public final class FontData {
     }
 
     public static boolean[][] getFontABitmap(char c) {
-        boolean[][] cached = fontACache.get(c);
-        if (cached != null) {
-            return cached;
-        }
-        boolean[][] placeholder = filledRect(FONT_A_W, FONT_A_H);
-        fontACache.put(c, placeholder);
-        return placeholder;
+        return fontACache.computeIfAbsent(c, ch -> generateGlyph(ch, FONT_A_W, FONT_A_H, FONT_A));
     }
 
     public static boolean[][] getFontBBitmap(char c) {
-        boolean[][] cached = fontBCache.get(c);
-        if (cached != null) {
-            return cached;
-        }
-        boolean[][] placeholder = filledRect(FONT_B_W, FONT_B_H);
-        fontBCache.put(c, placeholder);
-        return placeholder;
+        return fontBCache.computeIfAbsent(c, ch -> generateGlyph(ch, FONT_B_W, FONT_B_H, FONT_B));
     }
 
     private static boolean[][] generateGlyph(char c, int width, int height, Font font) {

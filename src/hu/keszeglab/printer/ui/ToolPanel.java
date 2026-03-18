@@ -182,6 +182,17 @@ public class ToolPanel extends JPanel {
         });
         propertiesContent.add(fontCombo);
 
+        addLabel("Code Page:");
+        JComboBox<TextFormat.CodePage> cpCombo = new JComboBox<>(TextFormat.CodePage.values());
+        cpCombo.setSelectedItem(fmt.getCodePage());
+        cpCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 25));
+        cpCombo.setAlignmentX(LEFT_ALIGNMENT);
+        cpCombo.addActionListener(e -> {
+            fmt.setCodePage((TextFormat.CodePage) cpCombo.getSelectedItem());
+            fireDocumentChanged();
+        });
+        propertiesContent.add(cpCombo);
+
         addLabel("Justification:");
         JComboBox<TextFormat.Justification> justCombo = new JComboBox<>(TextFormat.Justification.values());
         justCombo.setSelectedItem(fmt.getJustification());
@@ -226,10 +237,6 @@ public class ToolPanel extends JPanel {
         udCb.addActionListener(e -> { fmt.setUpsideDown(udCb.isSelected()); fireDocumentChanged(); });
         propertiesContent.add(udCb);
 
-        JCheckBox stCb = new JCheckBox("Strikethrough", fmt.isStrikethrough());
-        stCb.setAlignmentX(LEFT_ALIGNMENT);
-        stCb.addActionListener(e -> { fmt.setStrikethrough(stCb.isSelected()); fireDocumentChanged(); });
-        propertiesContent.add(stCb);
 
         addSeparator();
         addLabel("Scale:");

@@ -72,11 +72,6 @@ public class BitmapFont {
             g.fillRect(x, ulY, effW + format.getEffectiveCharSpacing(), thickness);
         }
 
-        if (format.isStrikethrough()) {
-            g.setColor(format.isReverse() ? Color.WHITE : Color.BLACK);
-            int stY = y + effH / 2;
-            g.fillRect(x, stY, effW, 1 * scaleH);
-        }
 
         return effW + format.getEffectiveCharSpacing();
     }

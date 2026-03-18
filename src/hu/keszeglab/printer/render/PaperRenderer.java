@@ -1,6 +1,10 @@
 package hu.keszeglab.printer.render;
 
 import hu.keszeglab.printer.model.*;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -95,7 +99,26 @@ public class PaperRenderer {
     private static void renderBarcode(Graphics2D g2, BarcodeElement el, int x, int y, int paperWidth) {
         int barcodeHeight = el.getBarcodeHeight();
 
-        int barcodeWidth = calculateBarPatternWidth(el);
+        BitMatrix bitMatrix = null;
+        try {
+            bitMatrix = generateBarcodeMatrix(el);
+        } catch (Exception ex) {
+            g2.setColor(Color.RED);
+            g2.drawRect(x, y, paperWidth - 1, barcodeHeight - 1);
+            g2.drawLine(x, y, x + paperWidth, y + barcodeHeight);
+            g2.drawLine(x, y + barcodeHeight, x + paperWidth, y);
+            
+            g2.setColor(Color.BLACK);
+            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+            String err = "Invalid data for " + el.getBarcodeType().displayName;
+            FontMetrics fm = g2.getFontMetrics();
+            int errW = fm.stringWidth(err);
+            g2.drawString(err, x + (paperWidth - errW) / 2, y + barcodeHeight / 2);
+            return;
+        }
+
+        int barcodeWidth = bitMatrix.getWidth() * el.getWidthModule();
+        
         int barX;
         switch (el.getJustification()) {
             case CENTER -> barX = x + (paperWidth - barcodeWidth) / 2;
@@ -111,7 +134,12 @@ public class PaperRenderer {
         }
 
         g2.setColor(Color.BLACK);
-        renderBarcodeBars(g2, el, barX, barY, barcodeWidth, barcodeHeight);
+        int module = el.getWidthModule();
+        for (int i = 0; i < bitMatrix.getWidth(); i++) {
+            if (bitMatrix.get(i, 0)) {
+                g2.fillRect(barX + i * module, barY, module, barcodeHeight);
+            }
+        }
 
         barY += barcodeHeight;
 
@@ -121,82 +149,34 @@ public class PaperRenderer {
         }
     }
 
-    private static int calculateBarPatternWidth(BarcodeElement el) {
+    private static BitMatrix generateBarcodeMatrix(BarcodeElement el) throws WriterException {
+        BarcodeFormat format = switch (el.getBarcodeType()) {
+            case UPC_A -> BarcodeFormat.UPC_A;
+            case UPC_E -> BarcodeFormat.UPC_E;
+            case EAN13 -> BarcodeFormat.EAN_13;
+            case EAN8 -> BarcodeFormat.EAN_8;
+            case CODE39 -> BarcodeFormat.CODE_39;
+            case ITF -> BarcodeFormat.ITF;
+            case CODABAR -> BarcodeFormat.CODABAR;
+            case CODE93 -> BarcodeFormat.CODE_93;
+            case CODE128 -> BarcodeFormat.CODE_128;
+            default -> BarcodeFormat.CODE_128;
+        };
+
         String data = el.getData();
-        if (data.isEmpty()) {
-            return el.getEstimatedWidthDots();
+        if (data == null || data.isEmpty()) {
+            data = switch (el.getBarcodeType()) {
+                case UPC_A -> "01234567890";
+                case UPC_E -> "0123456";
+                case EAN13 -> "123456789012";
+                case EAN8 -> "1234567";
+                case ITF -> "123456";
+                case CODABAR -> "A12345B";
+                default -> "12345";
+            };
         }
-        int module = el.getWidthModule();
-        int typeSeed = el.getBarcodeType().ordinal();
-        int pos = 0;
-        int maxWidth = PrinterConstants.PRINT_WIDTH_DOTS;
-
-        int guardBars = 1 + (typeSeed % 3);
-        for (int gb = 0; gb < guardBars && pos < maxWidth - module * 4; gb++) {
-            pos += module * 2;
-        }
-
-        for (int i = 0; i < data.length() && pos < maxWidth - module * 4; i++) {
-            char c = data.charAt(i);
-            int mixed = c + typeSeed * 7;
-            int narrowBars = (mixed % 3) + 1;
-            int wideBars = ((mixed >> 2) % 2) + 1;
-
-            for (int b = 0; b < narrowBars && pos < maxWidth - module * 4; b++) {
-                pos += module * 2;
-            }
-            for (int b = 0; b < wideBars && pos < maxWidth - module * 4; b++) {
-                pos += module * 3;
-            }
-        }
-
-        for (int gb = 0; gb < guardBars && pos < maxWidth; gb++) {
-            pos += module * 2;
-        }
-
-        return Math.min(pos, maxWidth);
-    }
-
-    private static void renderBarcodeBars(Graphics2D g2, BarcodeElement el,
-                                           int x, int y, int width, int height) {
-        g2.setColor(Color.BLACK);
-        String data = el.getData();
-        if (data.isEmpty()) {
-            g2.drawRect(x, y, width, height);
-            return;
-        }
-
-        int module = el.getWidthModule();
-        int typeSeed = el.getBarcodeType().ordinal();
-        int maxWidth = PrinterConstants.PRINT_WIDTH_DOTS;
-        int pos = x;
-
-        int guardBars = 1 + (typeSeed % 3);
-        for (int gb = 0; gb < guardBars && (pos - x) < maxWidth - module * 4; gb++) {
-            g2.fillRect(pos, y, module, height);
-            pos += module * 2;
-        }
-
-        for (int i = 0; i < data.length() && (pos - x) < maxWidth - module * 4; i++) {
-            char c = data.charAt(i);
-            int mixed = c + typeSeed * 7;
-            int narrowBars = (mixed % 3) + 1;
-            int wideBars = ((mixed >> 2) % 2) + 1;
-
-            for (int b = 0; b < narrowBars && (pos - x) < maxWidth - module * 4; b++) {
-                g2.fillRect(pos, y, module, height);
-                pos += module * 2;
-            }
-            for (int b = 0; b < wideBars && (pos - x) < maxWidth - module * 4; b++) {
-                g2.fillRect(pos, y, module * 2, height);
-                pos += module * 3;
-            }
-        }
-
-        for (int gb = 0; gb < guardBars && (pos - x) < maxWidth; gb++) {
-            g2.fillRect(pos, y, module, height);
-            pos += module * 2;
-        }
+        
+        return new MultiFormatWriter().encode(data, format, 0, 1);
     }
 
     private static void drawSimpleText(Graphics2D g2, String text, int x, int y, int areaWidth) {
