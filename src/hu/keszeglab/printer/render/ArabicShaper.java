@@ -96,7 +96,7 @@ public class ArabicShaper {
                     
                     if (ligatureIso != 0) {
                         out[i] = (char) (rightConnects ? ligatureFin : ligatureIso);
-                        out[i+1] = 0xFEFF; // Zero Width No-Break Space (placeholder)
+                        out[i+1] = 0xFEFF;
                         i++;
                         continue;
                     }
@@ -117,7 +117,6 @@ public class ArabicShaper {
             }
         }
         
-        // Remove placeholders used for ligatures
         StringBuilder sb = new StringBuilder();
         for (char c : out) {
             if (c != 0xFEFF) {

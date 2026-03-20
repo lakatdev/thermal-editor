@@ -51,12 +51,7 @@ public class BidiUtils {
         mapCharset(TextFormat.CodePage.CP874, "Cp874");
         mapCharset(TextFormat.CodePage.THAI, "TIS-620");
         mapCharset(TextFormat.CodePage.THAI2, "TIS-620");
-        
-        // Unsupported in standard Java, fallback to ASCII/Latin1 or similar basic set
-        // MIK, CP755, IRAN, IRAN2, LATVIAN, CP720, KATAKANA
-        // A fully faithful simulation would require custom mappings. 
-        // For now we map to something safe.
-        mapCharset(TextFormat.CodePage.KATAKANA, "Shift_JIS"); // Close enough for standard chars
+        mapCharset(TextFormat.CodePage.KATAKANA, "Shift_JIS");
     }
 
     private static void mapCharset(TextFormat.CodePage cp, String charsetName) {
@@ -71,21 +66,13 @@ public class BidiUtils {
     public static String processText(String text, TextFormat.CodePage codePage) {
         if (text == null || text.isEmpty()) return text;
         
-        // 1. Arabic Contextual Shaping (do this first to get Presentation Forms)
         String shapedText = ArabicShaper.shape(text);
-        
-        // 2. We skip strict Charset Validation here for WYSIWYG because
-        // Java's encoders behave differently (e.g. CP1256 wants logical, CP864 wants shaped).
-        // Let AWT Font fallback handle missing glyphs for rendering!
-        
-        // 3. Bidi Visual Reordering
         return reorderVisually(shapedText);
     }
 
-    // Keep mapCharset and simulateCharset for future byte export features
     public static String simulateCharset(String text, TextFormat.CodePage codePage) {
         Charset cs = charsetMap.get(codePage);
-        if (cs == null) return text; // If we don't have mapping, don't break it
+        if (cs == null) return text;
         
         try {
             CharsetEncoder encoder = cs.newEncoder()
@@ -119,8 +106,6 @@ public class BidiUtils {
         for (int i = 0; i < runCount; i++) {
             Run r = (Run) runs[i];
             if ((r.level & 1) != 0) {
-                // Odd level means RTL, so we reverse the string
-                // Note: since we already shaped Arabic, we can just reverse the chars.
                 sb.append(new StringBuilder(r.text).reverse().toString());
             } else {
                 sb.append(r.text);
