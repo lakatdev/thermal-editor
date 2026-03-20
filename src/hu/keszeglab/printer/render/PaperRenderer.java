@@ -68,7 +68,9 @@ public class PaperRenderer {
         int lineH = fmt.getEffectiveCharHeight() + fmt.getLineSpacing();
 
         for (int lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-            String line = lines[lineIdx];
+            String rawLine = lines[lineIdx];
+            String line = BidiUtils.processText(rawLine, fmt.getCodePage());
+            
             int lineY = y + lineIdx * lineH;
 
             int linePixelWidth = BitmapFont.measureString(line, fmt);
@@ -179,8 +181,9 @@ public class PaperRenderer {
         return new MultiFormatWriter().encode(data, format, 0, 1);
     }
 
-    private static void drawSimpleText(Graphics2D g2, String text, int x, int y, int areaWidth) {
+    private static void drawSimpleText(Graphics2D g2, String rawText, int x, int y, int areaWidth) {
         TextFormat fmt = new TextFormat();
+        String text = BidiUtils.processText(rawText, fmt.getCodePage());
         int textWidth = BitmapFont.measureString(text, fmt);
         int startX = x + (areaWidth - textWidth) / 2;
         int charX = startX;
